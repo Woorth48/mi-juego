@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pau — Dashboard Diario</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;1,400&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0d0d0f;
+    --surface: #131316;
+    --surface2: #1a1a1f;
+    --border: #232328;
+    --gold: #c9a84c;
+    --gold-dim: #9a7a35;
+    --green: #4caf7d;
+    --red: #e05a5a;
+    --amber: #e09a3a;
+    --text: #e8e6e0;
+    --text-dim: #7a7870;
+    --text-mid: #a8a6a0;
+    --radius: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: var(--bg); color: var(--text); font-family: 'DM Sans', sans-serif; min-height: 100vh; }
+
+header { padding: 28px 40px 20px; border-bottom: 1px solid var(–border); display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; }
+.brand h1 { font-family: ‘Playfair Display’, serif; font-size: 26px; font-weight: 400; letter-spacing: -0.5px; }
+.brand h1 span { color: var(–gold); font-style: italic; }
+.brand p { font-family: ‘DM Mono’, monospace; font-size: 10px; color: var(–text-dim); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+.date-display { text-align: right; font-family: ‘DM Mono’, monospace; font-size: 11px; color: var(–text-dim); letter-spacing: 1px; }
+.date-display .day-name { font-size: 17px; color: var(–text-mid); font-weight: 500; display: block; font-family: ‘DM Sans’, sans-serif; }
+
+.tabs { display: flex; padding: 0 40px; border-bottom: 1px solid var(–border); background: var(–surface); }
+.tab-btn { padding: 14px 22px; background: none; border: none; border-bottom: 2px solid transparent; color: var(–text-dim); font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+.tab-btn:hover { color: var(–text-mid); }
+.tab-btn.active { color: var(–gold); border-bottom-color: var(–gold); }
+
+.view { display: none; padding: 28px 40px; max-width: 920px; margin: 0 auto; }
+.view.active { display: block; }
+
+.score-hero { display: flex; align-items: center; gap: 36px; margin-bottom: 28px; }
+.score-ring { position: relative; width: 110px; height: 110px; flex-shrink: 0; }
+.score-ring svg { transform: rotate(-90deg); }
+.score-ring .ring-bg { fill: none; stroke: var(–border); stroke-width: 6; }
+.score-ring .ring-fill { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dashoffset 0.6s cubic-bezier(0.4,0,0.2,1), stroke 0.3s; }
+.score-center { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); text-align: center; pointer-events: none; }
+.score-number { font-family: ‘Playfair Display’, serif; font-size: 28px; font-weight: 700; line-height: 1; }
+.score-denom { font-family: ‘DM Mono’, monospace; font-size: 10px; color: var(–text-dim); letter-spacing: 1px; }
+.score-meta h2 { font-family: ‘Playfair Display’, serif; font-size: 20px; font-weight: 400; margin-bottom: 6px; }
+.day-verdict { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px; font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; font-weight: 500; margin-bottom: 8px; }
+.day-verdict.good { background: rgba(76,175,125,0.15); color: var(–green); border: 1px solid rgba(76,175,125,0.3); }
+.day-verdict.bad { background: rgba(224,90,90,0.12); color: var(–red); border: 1px solid rgba(224,90,90,0.3); }
+.day-verdict.mid { background: rgba(224,154,58,0.12); color: var(–amber); border: 1px solid rgba(224,154,58,0.3); }
+.day-verdict.none { background: var(–surface2); color: var(–text-dim); border: 1px solid var(–border); }
+.score-meta p { color: var(–text-dim); font-size: 13px; line-height: 1.5; }
+
+.section-label { font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(–text-dim); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.section-hint { font-size: 9px; letter-spacing: 1px; color: var(–text-dim); }
+
+/* OBJECTIVES */
+.objectives-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; margin-bottom: 24px; }
+.obj-card { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 14px 12px 26px; cursor: pointer; transition: all 0.2s; user-select: none; position: relative; }
+.obj-card:hover { border-color: #3a3a42; transform: translateY(-1px); }
+.obj-card.checked { border-color: var(–gold-dim); background: linear-gradient(135deg, rgba(201,168,76,0.08), rgba(201,168,76,0.02)); }
+.obj-icon { font-size: 20px; margin-bottom: 6px; }
+.obj-name { font-size: 11px; font-weight: 500; color: var(–text-mid); line-height: 1.3; }
+.obj-card.checked .obj-name { color: var(–text); }
+.obj-check { position: absolute; top: 10px; right: 10px; width: 16px; height: 16px; border-radius: 50%; border: 1.5px solid var(–border); background: none; display: flex; align-items: center; justify-content: center; font-size: 9px; transition: all 0.2s; }
+.obj-card.checked .obj-check { background: var(–gold); border-color: var(–gold); color: #0d0d0f; }
+.obj-note-btn { position: absolute; bottom: 7px; right: 8px; font-size: 9px; color: var(–text-dim); cursor: pointer; background: none; border: none; padding: 2px 4px; border-radius: 4px; transition: color 0.2s; font-family: ‘DM Mono’, monospace; letter-spacing: 0.5px; }
+.obj-note-btn:hover { color: var(–gold); }
+.obj-note-btn.has-note { color: var(–gold-dim); }
+
+/* NOTE MODAL */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.72); z-index: 200; display: flex; align-items: center; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal { background: var(–surface2); border: 1px solid var(–border); border-radius: 16px; padding: 24px; width: 360px; max-width: 90vw; transform: translateY(20px); transition: transform 0.25s; }
+.modal-overlay.open .modal { transform: translateY(0); }
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+.modal-title { font-family: ‘Playfair Display’, serif; font-size: 18px; }
+.modal-close { background: none; border: none; color: var(–text-dim); font-size: 22px; cursor: pointer; padding: 0; line-height: 1; }
+.modal-close:hover { color: var(–text); }
+.modal textarea { width: 100%; background: var(–surface); border: 1px solid var(–border); border-radius: 8px; color: var(–text); font-family: ‘DM Sans’, sans-serif; font-size: 13px; line-height: 1.6; padding: 12px; resize: none; outline: none; min-height: 100px; }
+.modal textarea:focus { border-color: var(–gold-dim); }
+.modal textarea::placeholder { color: var(–text-dim); font-style: italic; }
+.modal-save { margin-top: 10px; width: 100%; padding: 10px; background: var(–gold); color: #0d0d0f; border: none; border-radius: 8px; font-family: ‘DM Mono’, monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: background 0.2s; }
+.modal-save:hover { background: #d4b55e; }
+
+/* REFLECTION */
+.reflection-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 24px; }
+.reflection-card { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 14px; }
+.reflection-card .r-label { font-family: ‘DM Mono’, monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 8px; }
+.reflection-card.good-card .r-label { color: var(–green); }
+.reflection-card.bad-card .r-label { color: var(–red); }
+.reflection-card.improve-card .r-label { color: var(–amber); }
+.reflection-card textarea { width: 100%; background: none; border: none; color: var(–text); font-family: ‘DM Sans’, sans-serif; font-size: 13px; line-height: 1.6; resize: none; outline: none; min-height: 80px; }
+.reflection-card textarea::placeholder { color: var(–text-dim); font-style: italic; }
+
+.ai-box { background: var(–surface); border: 1px solid var(–border); border-left: 3px solid var(–gold); border-radius: var(–radius); padding: 18px; margin-bottom: 24px; }
+.ai-box .ai-label { font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(–gold); margin-bottom: 10px; }
+.ai-box p { color: var(–text-mid); font-size: 13px; line-height: 1.7; font-style: italic; }
+
+.loading { display: flex; gap: 4px; align-items: center; }
+.dot { width: 5px; height: 5px; background: var(–gold); border-radius: 50%; animation: pulse 1.2s ease-in-out infinite; }
+.dot:nth-child(2) { animation-delay: 0.2s; }
+.dot:nth-child(3) { animation-delay: 0.4s; }
+@keyframes pulse { 0%,80%,100%{opacity:.2;transform:scale(.8)}40%{opacity:1;transform:scale(1)} }
+
+.save-btn { width: 100%; padding: 13px; background: var(–gold); color: #0d0d0f; border: none; border-radius: var(–radius); font-family: ‘DM Mono’, monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; font-weight: 500; cursor: pointer; transition: all 0.2s; margin-bottom: 10px; }
+.save-btn:hover { background: #d4b55e; transform: translateY(-1px); }
+
+/* NOTIF */
+.notif-panel { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 14px 18px; margin-bottom: 22px; display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.notif-info strong { font-size: 13px; font-weight: 500; display: block; margin-bottom: 2px; }
+.notif-info span { font-size: 12px; color: var(–text-dim); }
+.notif-controls { display: flex; align-items: center; gap: 8px; }
+.time-input { background: var(–surface2); border: 1px solid var(–border); border-radius: 8px; color: var(–text); font-family: ‘DM Mono’, monospace; font-size: 13px; padding: 6px 10px; outline: none; width: 88px; }
+.time-input:focus { border-color: var(–gold-dim); }
+.toggle-btn { padding: 7px 14px; border-radius: 8px; border: 1px solid var(–border); background: none; color: var(–text-dim); font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; white-space: nowrap; }
+.toggle-btn.on { background: rgba(76,175,125,0.12); border-color: rgba(76,175,125,0.4); color: var(–green); }
+
+/* WEEK */
+.week-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+.week-nav button { background: var(–surface); border: 1px solid var(–border); color: var(–text-mid); padding: 7px 14px; border-radius: 8px; cursor: pointer; font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 1px; transition: all 0.2s; }
+.week-nav button:hover { border-color: var(–gold); color: var(–gold); }
+.week-title { font-family: ‘Playfair Display’, serif; font-size: 18px; }
+.week-grid { display: grid; grid-template-columns: repeat(7,1fr); gap: 6px; margin-bottom: 22px; }
+.week-day-card { background: var(–surface); border: 1px solid var(–border); border-radius: 10px; padding: 10px 6px; text-align: center; cursor: pointer; transition: all 0.2s; min-height: 84px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
+.week-day-card:hover { border-color: #3a3a42; }
+.week-day-card.today { border-color: var(–gold); }
+.week-day-card.day-good { background: rgba(76,175,125,0.07); border-color: rgba(76,175,125,0.3); }
+.week-day-card.day-bad { background: rgba(224,90,90,0.06); border-color: rgba(224,90,90,0.25); }
+.week-day-card.day-mid { background: rgba(224,154,58,0.06); border-color: rgba(224,154,58,0.25); }
+.week-day-card.empty { opacity: 0.35; cursor: default; }
+.wdc-name { font-family: ‘DM Mono’, monospace; font-size: 8px; letter-spacing: 2px; text-transform: uppercase; color: var(–text-dim); }
+.wdc-score { font-family: ‘Playfair Display’, serif; font-size: 20px; font-weight: 700; }
+.wdc-dot { width: 5px; height: 5px; border-radius: 50%; }
+
+.week-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 10px; margin-bottom: 22px; }
+.stat-card { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 16px; }
+.stat-value { font-family: ‘Playfair Display’, serif; font-size: 30px; font-weight: 700; margin-bottom: 4px; }
+.stat-label { font-family: ‘DM Mono’, monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; color: var(–text-dim); }
+
+/* STREAK CALENDAR */
+.streak-section { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 18px; margin-bottom: 22px; }
+.streak-grid { display: flex; gap: 3px; flex-wrap: wrap; margin-top: 14px; }
+.streak-cell { width: 13px; height: 13px; border-radius: 3px; flex-shrink: 0; position: relative; cursor: default; }
+.streak-cell:hover .streak-tip { display: block; }
+.streak-tip { display: none; position: absolute; bottom: 17px; left: 50%; transform: translateX(-50%); background: var(–surface2); border: 1px solid var(–border); border-radius: 6px; padding: 4px 8px; font-family: ‘DM Mono’, monospace; font-size: 9px; white-space: nowrap; z-index: 10; color: var(–text-mid); pointer-events: none; }
+.streak-legend { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-family: ‘DM Mono’, monospace; font-size: 9px; color: var(–text-dim); flex-wrap: wrap; }
+.leg-dot { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+
+.history-bars { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 16px; margin-bottom: 20px; }
+.bars-container { display: flex; align-items: flex-end; gap: 5px; height: 68px; margin-top: 12px; }
+.bar-item { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; height: 100%; }
+.bar { width: 100%; border-radius: 3px 3px 0 0; transition: all 0.3s; }
+.bar-label { font-family: ‘DM Mono’, monospace; font-size: 8px; letter-spacing: 1px; color: var(–text-dim); text-transform: uppercase; }
+
+.week-review-box { background: var(–surface); border: 1px solid var(–border); border-left: 3px solid var(–gold); border-radius: var(–radius); padding: 18px; margin-bottom: 14px; }
+.week-review-box .ai-label { font-family: ‘DM Mono’, monospace; font-size: 10px; letter-spacing: 3px; text-transform: uppercase; color: var(–gold); margin-bottom: 10px; }
+.week-review-box p { color: var(–text-mid); font-size: 13px; line-height: 1.8; }
+.generate-btn { width: 100%; padding: 12px; background: none; border: 1px solid var(–gold); color: var(–gold); border-radius: var(–radius); font-family: ‘DM Mono’, monospace; font-size: 11px; letter-spacing: 2px; text-transform: uppercase; cursor: pointer; transition: all 0.2s; }
+.generate-btn:hover { background: rgba(201,168,76,0.08); }
+
+/* ACHIEVEMENTS */
+.ach-summary-bar { font-family: ‘DM Mono’, monospace; font-size: 10px; color: var(–text-dim); letter-spacing: 1px; margin-bottom: 18px; padding: 10px 14px; background: var(–surface); border: 1px solid var(–border); border-radius: 8px; }
+.achievements-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; }
+.achievement { background: var(–surface); border: 1px solid var(–border); border-radius: var(–radius); padding: 16px 12px; text-align: center; transition: all 0.2s; position: relative; }
+.achievement.unlocked { border-color: var(–gold-dim); background: linear-gradient(135deg, rgba(201,168,76,0.1), rgba(201,168,76,0.02)); }
+.achievement.locked { opacity: 0.42; filter: grayscale(0.5); }
+.ach-icon { font-size: 26px; margin-bottom: 6px; display: block; }
+.ach-name { font-size: 11px; font-weight: 500; color: var(–text-mid); margin-bottom: 4px; line-height: 1.2; }
+.achievement.unlocked .ach-name { color: var(–text); }
+.ach-desc { font-family: ‘DM Mono’, monospace; font-size: 9px; color: var(–text-dim); line-height: 1.4; }
+.ach-badge { position: absolute; top: 8px; right: 8px; width: 14px; height: 14px; border-radius: 50%; background: var(–gold); display: flex; align-items: center; justify-content: center; font-size: 8px; color: #0d0d0f; }
+
+/* ACHIEVEMENT POPUP */
+.ach-popup { position: fixed; top: 20px; right: 20px; background: linear-gradient(135deg,#1e1c14,#1a1a1f); border: 1px solid var(–gold-dim); border-radius: 14px; padding: 14px 18px; z-index: 400; display: flex; align-items: center; gap: 12px; transform: translateX(140%); opacity: 0; transition: all 0.4s cubic-bezier(0.34,1.56,0.64,1); max-width: 270px; }
+.ach-popup.show { transform: translateX(0); opacity: 1; }
+.ach-popup-icon { font-size: 30px; flex-shrink: 0; }
+.ach-popup-text strong { display: block; font-size: 10px; font-family: ‘DM Mono’, monospace; letter-spacing: 2px; text-transform: uppercase; color: var(–gold); margin-bottom: 2px; }
+.ach-popup-text span { font-size: 13px; color: var(–text-mid); }
+
+.toast { position: fixed; bottom: 20px; right: 20px; background: var(–surface2); border: 1px solid var(–border); border-radius: 10px; padding: 10px 16px; font-size: 13px; color: var(–text); z-index: 300; transform: translateY(80px); opacity: 0; transition: all 0.3s cubic-bezier(0.4,0,0.2,1); }
+.toast.show { transform: translateY(0); opacity: 1; }
+
+@media (max-width: 720px) {
+header,.tabs,.view { padding-left:16px;padding-right:16px; }
+.objectives-grid { grid-template-columns:repeat(2,1fr); }
+.reflection-grid { grid-template-columns:1fr; }
+.week-stats { grid-template-columns:1fr 1fr; }
+.achievements-grid { grid-template-columns:repeat(2,1fr); }
+.score-hero { flex-direction:column;align-items:flex-start;gap:14px; }
+.notif-panel { flex-direction:column;align-items:flex-start; }
+.wdc-score { font-size:15px; }
+}
+</style>
+
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Mi <span>Dashboard</span></h1>
+    <p>Sistema de disciplina diaria</p>
+  </div>
+  <div class="date-display">
+    <span class="day-name" id="current-day-name"></span>
+    <span id="current-date"></span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('today',this)">Hoy</button>
+  <button class="tab-btn" onclick="switchTab('week',this)">Semana</button>
+  <button class="tab-btn" onclick="switchTab('logros',this)">Logros</button>
+</div>
+
+<!-- HOY -->
+
+<div class="view active" id="view-today">
+
+  <div class="notif-panel">
+    <div class="notif-info">
+      <strong>Recordatorio diario</strong>
+      <span id="notif-status-text">Activa para no olvidar registrar tu día</span>
+    </div>
+    <div class="notif-controls">
+      <input type="time" class="time-input" id="notif-time" value="22:00">
+      <button class="toggle-btn" id="notif-toggle" onclick="toggleNotification()">Activar</button>
+    </div>
+  </div>
+
+  <div class="score-hero">
+    <div class="score-ring">
+      <svg viewBox="0 0 110 110" width="110" height="110">
+        <circle class="ring-bg" cx="55" cy="55" r="48"/>
+        <circle class="ring-fill" id="ring-fill" cx="55" cy="55" r="48"
+          stroke-dasharray="301.6" stroke-dashoffset="301.6" stroke="var(--gold)"/>
+      </svg>
+      <div class="score-center">
+        <div class="score-number" id="score-number">0</div>
+        <div class="score-denom">/10</div>
+      </div>
+    </div>
+    <div class="score-meta">
+      <div class="day-verdict none" id="day-verdict"><span id="verdict-text">Sin registrar</span></div>
+      <h2 id="score-headline">Marca tus objetivos del día</h2>
+      <p id="score-subtext">Necesitas 8 o más puntos para un buen día.</p>
+    </div>
+  </div>
+
+  <div class="section-label">
+    <span>Objetivos — 1 punto cada uno</span>
+    <span class="section-hint">Pulsa "+ nota" para añadir contexto</span>
+  </div>
+
+  <div class="objectives-grid" id="objectives-grid"></div>
+
+  <div class="ai-box" id="ai-feedback-box" style="display:none;">
+    <div class="ai-label">⬡ Análisis del día</div>
+    <p id="ai-feedback-text"></p>
+  </div>
+
+  <div class="section-label" style="margin-top:4px;"><span>Reflexión del día</span></div>
+  <div class="reflection-grid">
+    <div class="reflection-card good-card">
+      <div class="r-label">✦ Lo que hice bien</div>
+      <textarea id="refl-good" placeholder="¿Qué salió bien hoy?" rows="4"></textarea>
+    </div>
+    <div class="reflection-card bad-card">
+      <div class="r-label">✗ Lo que hice mal</div>
+      <textarea id="refl-bad" placeholder="¿Qué no funcionó?" rows="4"></textarea>
+    </div>
+    <div class="reflection-card improve-card">
+      <div class="r-label">→ Lo que debo mejorar</div>
+      <textarea id="refl-improve" placeholder="¿Qué cambiarías mañana?" rows="4"></textarea>
+    </div>
+  </div>
+  <button class="save-btn" onclick="saveDay()">Guardar día</button>
+</div>
+
+<!-- SEMANA -->
+
+<div class="view" id="view-week">
+  <div class="week-header">
+    <div class="week-nav"><button onclick="changeWeek(-1)">← Anterior</button></div>
+    <div class="week-title" id="week-title"></div>
+    <div class="week-nav"><button onclick="changeWeek(1)">Siguiente →</button></div>
+  </div>
+  <div class="week-grid" id="week-grid"></div>
+  <div class="week-stats">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-avg" style="color:var(--gold)">—</div>
+      <div class="stat-label">Promedio</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-good" style="color:var(--green)">—</div>
+      <div class="stat-label">Días buenos</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-streak" style="color:var(--amber)">—</div>
+      <div class="stat-label">Racha actual</div>
+    </div>
+  </div>
+
+  <div class="streak-section">
+    <div class="section-label"><span>Calendario de racha — últimas 12 semanas</span></div>
+    <div class="streak-grid" id="streak-grid"></div>
+    <div class="streak-legend">
+      <div class="leg-dot" style="background:var(--border)"></div> Sin registro
+      <div class="leg-dot" style="background:var(--red);margin-left:8px"></div> Difícil
+      <div class="leg-dot" style="background:var(--amber);margin-left:8px"></div> Regular
+      <div class="leg-dot" style="background:var(--green);margin-left:8px"></div> Buen día
+      <div class="leg-dot" style="background:var(--gold);margin-left:8px"></div> Perfecto (10/10)
+    </div>
+  </div>
+
+  <div class="history-bars">
+    <div class="section-label"><span>Promedio semanal — últimas 4 semanas</span></div>
+    <div class="bars-container" id="bars-container"></div>
+  </div>
+
+  <div class="week-review-box">
+    <div class="ai-label">⬡ Revisión semanal</div>
+    <p id="week-review-text" style="color:var(--text-dim);font-style:italic;">Guarda al menos 3 días y pulsa el botón para el análisis del domingo.</p>
+  </div>
+  <button class="generate-btn" onclick="generateWeekReview()">Generar revisión de la semana</button>
+</div>
+
+<!-- LOGROS -->
+
+<div class="view" id="view-logros">
+  <div class="ach-summary-bar" id="ach-summary">Cargando logros…</div>
+  <div class="achievements-grid" id="achievements-grid"></div>
+</div>
+
+<!-- NOTE MODAL -->
+
+<div class="modal-overlay" id="note-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Nota</div>
+      <button class="modal-close" onclick="closeNoteModal()">×</button>
+    </div>
+    <textarea id="modal-textarea" placeholder="Añade una nota sobre este objetivo hoy…" rows="5"></textarea>
+    <button class="modal-save" onclick="saveNote()">Guardar nota</button>
+  </div>
+</div>
+
+<!-- ACHIEVEMENT POPUP -->
+
+<div class="ach-popup" id="ach-popup">
+  <div class="ach-popup-icon" id="ach-popup-icon">🏆</div>
+  <div class="ach-popup-text">
+    <strong>¡Logro desbloqueado!</strong>
+    <span id="ach-popup-name"></span>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── DATA ─────────────────────────────────────────────────────
+const OBJECTIVES = [
+  { id:'training',   icon:'🏋️', name:'Entrenamiento' },
+  { id:'agency',     icon:'💼', name:'Agencia' },
+  { id:'social',     icon:'🚫', name:'Sin dist. sociales' },
+  { id:'reflection', icon:'✍️', name:'Autorreflexión' },
+  { id:'sleep',      icon:'😴', name:'Sueño' },
+  { id:'stretching', icon:'🧘', name:'Estiramientos' },
+  { id:'learning',   icon:'📚', name:'Formación' },
+  { id:'socialpos',  icon:'🤝', name:'Interac. sociales' },
+  { id:'selfcare',   icon:'✨', name:'Cuidado personal' },
+  { id:'nutrition',  icon:'🥗', name:'Alimentación' },
+];
+
+const ACHIEVEMENTS = [
+  { id:'first_day',    icon:'🌱', name:'Primer paso',       desc:'Registra tu primer día' },
+  { id:'first_good',   icon:'⭐', name:'Buen día',          desc:'Consigue tu primer 8/10' },
+  { id:'perfect',      icon:'💎', name:'Perfecto',          desc:'Completa los 10 objetivos' },
+  { id:'streak3',      icon:'🔥', name:'Racha x3',          desc:'3 días buenos seguidos' },
+  { id:'streak7',      icon:'⚡', name:'Semana de fuego',   desc:'7 días buenos seguidos' },
+  { id:'streak14',     icon:'🚀', name:'Imparable',         desc:'14 días buenos seguidos' },
+  { id:'streak30',     icon:'👑', name:'El mes más duro',   desc:'30 días buenos seguidos' },
+  { id:'week_perfect', icon:'🏆', name:'Semana perfecta',   desc:'7 días buenos en 1 semana' },
+  { id:'agency_10',    icon:'💼', name:'Agencia sólida',    desc:'Agencia completada 10 días' },
+  { id:'training_10',  icon:'💪', name:'Consistencia fit',  desc:'Entreno completado 10 días' },
+  { id:'reflect_10',   icon:'🪞', name:'Voz interior',      desc:'Reflexión completada 10 días' },
+  { id:'total_50',     icon:'🎯', name:'50 días',           desc:'50 días registrados en total' },
+];
+
+const GOOD_THRESHOLD = 8;
+const TOTAL = 10;
+const CIRC = 2 * Math.PI * 48;
+
+const DAYS_ES = ['Domingo','Lunes','Martes','Miércoles','Jueves','Viernes','Sábado'];
+const MONTHS_ES = ['enero','febrero','marzo','abril','mayo','junio','julio','agosto','septiembre','octubre','noviembre','diciembre'];
+
+// ── STATE ─────────────────────────────────────────────────────
+let checked = {};
+let notes = {};
+let weekOffset = 0;
+let currentNoteId = null;
+let notifActive = false;
+let notifTimer = null;
+
+// ── STORAGE ───────────────────────────────────────────────────
+const sk = ds => `day_${ds}`;
+const saveData = (ds, d) => localStorage.setItem(sk(ds), JSON.stringify(d));
+const loadData = ds => { const r = localStorage.getItem(sk(ds)); return r ? JSON.parse(r) : null; };
+const dateToStr = d => d.toISOString().split('T')[0];
+const todayStr = () => dateToStr(new Date());
+
+function formatDateEs(d) { return `${d.getDate()} de ${MONTHS_ES[d.getMonth()]}`; }
+
+function getWeekDays(offset) {
+  const today = new Date();
+  const mon = new Date(today);
+  mon.setDate(today.getDate() - ((today.getDay()+6)%7) + offset*7);
+  mon.setHours(0,0,0,0);
+  return Array.from({length:7},(_,i)=>{ const d=new Date(mon); d.setDate(mon.getDate()+i); return d; });
+}
+
+// ── HEADER ────────────────────────────────────────────────────
+function updateDateHeader() {
+  const now = new Date();
+  document.getElementById('current-day-name').textContent = DAYS_ES[now.getDay()];
+  document.getElementById('current-date').textContent = formatDateEs(now);
+}
+
+// ── OBJECTIVES ────────────────────────────────────────────────
+function renderObjectives() {
+  document.getElementById('objectives-grid').innerHTML = OBJECTIVES.map(o => {
+    const hasNote = !!notes[o.id];
+    return `<div class="obj-card ${checked[o.id]?'checked':''}" id="card_${o.id}" onclick="toggleObj('${o.id}')">
+      <div class="obj-check">${checked[o.id]?'✓':''}</div>
+      <div class="obj-icon">${o.icon}</div>
+      <div class="obj-name">${o.name}</div>
+      <button class="obj-note-btn ${hasNote?'has-note':''}"
+        onclick="openNoteModal(event,'${o.id}')"
+        title="${hasNote?notes[o.id]:'Añadir nota'}">
+        ${hasNote?'📝 nota':'+nota'}
+      </button>
+    </div>`;
+  }).join('');
+}
+
+function toggleObj(id) {
+  checked[id] = !checked[id];
+  renderObjectives();
+  updateScore();
+}
+
+// ── SCORE ─────────────────────────────────────────────────────
+function updateScore() {
+  const score = Object.values(checked).filter(Boolean).length;
+  const offset = CIRC * (1 - score/TOTAL);
+  document.getElementById('score-number').textContent = score;
+  const ring = document.getElementById('ring-fill');
+  ring.style.strokeDashoffset = offset;
+
+  let color, cls, headline, subtext;
+  if (score === 0) {
+    color='var(--text-dim)'; cls='none';
+    headline='Marca tus objetivos del día'; subtext='Necesitas 8 o más puntos para un buen día.';
+  } else if (score === TOTAL) {
+    color='var(--gold)'; cls='good';
+    headline='¡Día perfecto! 🔥'; subtext='Completaste todos los objetivos. Eso es disciplina.';
+  } else if (score >= GOOD_THRESHOLD) {
+    color='var(--green)'; cls='good';
+    headline='¡Buen día!'; subtext=`${score} de ${TOTAL} objetivos cumplidos.`;
+  } else if (score >= 4) {
+    color='var(--amber)'; cls='mid';
+    headline='Día regular'; subtext=`Te faltan ${GOOD_THRESHOLD-score} punto${GOOD_THRESHOLD-score>1?'s':''} para el umbral.`;
+  } else {
+    color='var(--red)'; cls='bad';
+    headline='Día difícil'; subtext=`Solo ${score} objetivos. Analiza qué te frenó.`;
+  }
+
+  ring.style.stroke = color;
+  document.getElementById('score-number').style.color = color;
+  document.getElementById('day-verdict').className = `day-verdict ${cls}`;
+  document.getElementById('verdict-text').textContent =
+    cls==='good'?(score===TOTAL?'Perfecto':'Buen día'):cls==='mid'?'Día regular':cls==='bad'?'Día difícil':'Sin registrar';
+  document.getElementById('score-headline').textContent = headline;
+  document.getElementById('score-subtext').textContent = subtext;
+}
+
+// ── NOTE MODAL ────────────────────────────────────────────────
+function openNoteModal(e, id) {
+  e.preventDefault(); e.stopPropagation();
+  currentNoteId = id;
+  const obj = OBJECTIVES.find(o=>o.id===id);
+  document.getElementById('modal-title').textContent = `${obj.icon} ${obj.name}`;
+  document.getElementById('modal-textarea').value = notes[id]||'';
+  document.getElementById('note-modal').classList.add('open');
+  setTimeout(()=>document.getElementById('modal-textarea').focus(),250);
+}
+function closeNoteModal() { document.getElementById('note-modal').classList.remove('open'); currentNoteId=null; }
+function saveNote() {
+  if (!currentNoteId) return;
+  const val = document.getElementById('modal-textarea').value.trim();
+  if (val) notes[currentNoteId]=val; else delete notes[currentNoteId];
+  renderObjectives();
+  closeNoteModal();
+  showToast('Nota guardada ✓');
+}
+document.getElementById('note-modal').addEventListener('click', e=>{ if(e.target===document.getElementById('note-modal')) closeNoteModal(); });
+
+// ── AI DAY ────────────────────────────────────────────────────
+async function getAIFeedback(score, ch, refl, notesObj) {
+  const box = document.getElementById('ai-feedback-box');
+  const text = document.getElementById('ai-feedback-text');
+  box.style.display = 'block';
+  text.innerHTML = '<div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+
+  const done = OBJECTIVES.filter(o=>ch[o.id]).map(o=>o.name);
+  const miss = OBJECTIVES.filter(o=>!ch[o.id]).map(o=>o.name);
+  const notesStr = Object.entries(notesObj).map(([id,n])=>{ const o=OBJECTIVES.find(x=>x.id===id); return o?`${o.name}: "${n}"`:'' }).filter(Boolean).join(', ');
+
+  const prompt = `Eres un coach de disciplina personal. Pau tiene un sistema de puntuación diaria con 10 objetivos (1 punto cada uno). El umbral de buen día es 8/10.
+
+HOY: ${score}/10 puntos.
+Cumplidos: ${done.join(', ')||'ninguno'}
+No cumplidos: ${miss.join(', ')||'ninguno'}
+Notas del día: ${notesStr||'(sin notas)'}
+Lo que hizo bien: "${refl.good||'—'}"
+Lo que hizo mal: "${refl.bad||'—'}"
+Lo que debe mejorar: "${refl.improve||'—'}"
+
+Escribe un análisis breve y directo (3-4 frases). Sé honesto pero no condescendiente. Si el día fue malo, dilo claramente. Usa las notas si aportan contexto. Termina con una recomendación concreta para mañana. No uses emojis.`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000, messages:[{role:'user',content:prompt}] }) });
+    const data = await res.json();
+    text.textContent = data.content?.map(b=>b.text||'').join('')||'No se pudo generar el análisis.';
+  } catch(e) { text.textContent='Error al conectar. Revisa tu conexión.'; }
+}
+
+// ── SAVE ──────────────────────────────────────────────────────
+function saveDay() {
+  const score = Object.values(checked).filter(Boolean).length;
+  const refl = { good:document.getElementById('refl-good').value, bad:document.getElementById('refl-bad').value, improve:document.getElementById('refl-improve').value };
+  saveData(todayStr(), { score, checked:{...checked}, notes:{...notes}, refl, savedAt:new Date().toISOString() });
+  showToast('Día guardado ✓');
+  checkAchievements(true);
+  getAIFeedback(score, checked, refl, notes);
+}
+
+// ── STATS ENGINE ──────────────────────────────────────────────
+function computeStats() {
+  const keys = Object.keys(localStorage).filter(k=>k.startsWith('day_')).sort();
+  let totalDays=0, goodDays=0, perfectDays=0, maxStreak=0, curStreak=0;
+  const objCount = {}; OBJECTIVES.forEach(o=>objCount[o.id]=0);
+  let prevDate=null, perfectWeek=false;
+
+  keys.forEach(k=>{
+    const d=JSON.parse(localStorage.getItem(k)); if(!d) return;
+    totalDays++;
+    if(d.score>=GOOD_THRESHOLD) goodDays++;
+    if(d.score===TOTAL) perfectDays++;
+    OBJECTIVES.forEach(o=>{ if(d.checked?.[o.id]) objCount[o.id]++; });
+    const curr=new Date(k.replace('day_','')+' T12:00:00');
+    if(prevDate) { const diff=(curr-prevDate)/86400000; curStreak=(diff===1&&d.score>=GOOD_THRESHOLD)?curStreak+1:(d.score>=GOOD_THRESHOLD?1:0); }
+    else { curStreak=d.score>=GOOD_THRESHOLD?1:0; }
+    if(curStreak>maxStreak) maxStreak=curStreak;
+    prevDate=curr;
+  });
+
+  // Perfect week
+  for(let w=-12;w<=0;w++) {
+    const wds=getWeekDays(w); const wd=wds.map(d=>loadData(dateToStr(d))).filter(Boolean);
+    if(wd.length===7&&wd.every(d=>d.score>=GOOD_THRESHOLD)){perfectWeek=true;break;}
+  }
+
+  // Current streak from today backwards
+  let sd=new Date(), streak=0;
+  while(true){ const d=loadData(dateToStr(sd)); if(d&&d.score>=GOOD_THRESHOLD){streak++;sd.setDate(sd.getDate()-1);}else break; }
+
+  return { totalDays, goodDays, perfectDays, maxStreak, currentStreak:streak, objCount, perfectWeek };
+}
+
+// ── ACHIEVEMENTS ──────────────────────────────────────────────
+function evaluateAchievement(id, stats) {
+  switch(id) {
+    case 'first_day':    return stats.totalDays >= 1;
+    case 'first_good':   return stats.goodDays >= 1;
+    case 'perfect':      return stats.perfectDays >= 1;
+    case 'streak3':      return stats.maxStreak >= 3;
+    case 'streak7':      return stats.maxStreak >= 7;
+    case 'streak14':     return stats.maxStreak >= 14;
+    case 'streak30':     return stats.maxStreak >= 30;
+    case 'week_perfect': return stats.perfectWeek;
+    case 'agency_10':    return stats.objCount.agency >= 10;
+    case 'training_10':  return stats.objCount.training >= 10;
+    case 'reflect_10':   return stats.objCount.reflection >= 10;
+    case 'total_50':     return stats.totalDays >= 50;
+    default: return false;
+  }
+}
+
+function checkAchievements(showPopup=false) {
+  const stats = computeStats();
+  const unlocked = JSON.parse(localStorage.getItem('achievements')||'[]');
+  const newOnes = [];
+  ACHIEVEMENTS.forEach(a => {
+    if(!unlocked.includes(a.id) && evaluateAchievement(a.id, stats)) { unlocked.push(a.id); newOnes.push(a); }
+  });
+  localStorage.setItem('achievements', JSON.stringify(unlocked));
+  if(showPopup && newOnes.length) showAchievementPopup(newOnes[0]);
+  return unlocked;
+}
+
+function renderAchievements() {
+  const unlocked = checkAchievements(false);
+  const stats = computeStats();
+  document.getElementById('ach-summary').textContent =
+    `${unlocked.length} / ${ACHIEVEMENTS.length} logros desbloqueados · ${stats.totalDays} días registrados · Racha actual: ${stats.currentStreak}d`;
+  document.getElementById('achievements-grid').innerHTML = ACHIEVEMENTS.map(a => {
+    const on = unlocked.includes(a.id);
+    return `<div class="achievement ${on?'unlocked':'locked'}">
+      ${on?'<div class="ach-badge">✓</div>':''}
+      <span class="ach-icon">${a.icon}</span>
+      <div class="ach-name">${a.name}</div>
+      <div class="ach-desc">${a.desc}</div>
+    </div>`;
+  }).join('');
+}
+
+function showAchievementPopup(a) {
+  document.getElementById('ach-popup-icon').textContent = a.icon;
+  document.getElementById('ach-popup-name').textContent = a.name;
+  const p = document.getElementById('ach-popup');
+  p.classList.add('show');
+  setTimeout(()=>p.classList.remove('show'), 4200);
+}
+
+// ── WEEK ──────────────────────────────────────────────────────
+function renderWeek() {
+  const days = getWeekDays(weekOffset);
+  const todayS = todayStr();
+  document.getElementById('week-title').textContent = `${formatDateEs(days[0])} — ${formatDateEs(days[6])}`;
+
+  document.getElementById('week-grid').innerHTML = days.map(d => {
+    const ds=dateToStr(d), dd=loadData(ds), isToday=ds===todayS, isFuture=d>new Date()&&!isToday;
+    let cls='', scoreHtml='<span style="color:var(--text-dim);font-size:12px">—</span>', dotColor='var(--border)';
+    if(dd){ const s=dd.score; const c=s===TOTAL?'var(--gold)':s>=GOOD_THRESHOLD?'var(--green)':s>=4?'var(--amber)':'var(--red)';
+      scoreHtml=`<span class="wdc-score" style="color:${c}">${s}</span>`; cls=s>=GOOD_THRESHOLD?'day-good':s>=4?'day-mid':'day-bad'; dotColor=c; }
+    else if(isFuture) cls='empty';
+    if(isToday) cls+=' today';
+    return `<div class="week-day-card ${cls}" onclick="clickWeekDay('${ds}')">
+      <div class="wdc-name">${DAYS_ES[d.getDay()].slice(0,3)}</div>
+      <div class="wdc-dot" style="background:${dotColor}"></div>
+      ${scoreHtml}
+      <div style="font-size:9px;color:var(--text-dim);font-family:'DM Mono',monospace">${d.getDate()}</div>
+    </div>`;
+  }).join('');
+
+  const rec = days.map(d=>loadData(dateToStr(d))).filter(Boolean);
+  if(rec.length){
+    document.getElementById('stat-avg').textContent=(rec.reduce((s,d)=>s+d.score,0)/rec.length).toFixed(1);
+    document.getElementById('stat-good').textContent=`${rec.filter(d=>d.score>=GOOD_THRESHOLD).length}/${rec.length}`;
+  } else {
+    document.getElementById('stat-avg').textContent='—';
+    document.getElementById('stat-good').textContent='—';
+  }
+  document.getElementById('stat-streak').textContent=`${computeStats().currentStreak}d`;
+
+  renderStreakCalendar();
+  renderBars();
+}
+
+function renderStreakCalendar() {
+  const today = new Date(); today.setHours(12,0,0,0);
+  document.getElementById('streak-grid').innerHTML = Array.from({length:84},(_,i)=>{
+    const d=new Date(today); d.setDate(today.getDate()-(83-i));
+    const ds=dateToStr(d), dd=loadData(ds), future=d>today;
+    let bg = future?'transparent':!dd?'var(--border)':dd.score===TOTAL?'var(--gold)':dd.score>=GOOD_THRESHOLD?'var(--green)':dd.score>=4?'var(--amber)':'var(--red)';
+    const tip = dd?`${DAYS_ES[d.getDay()].slice(0,3)} ${d.getDate()} · ${dd.score}/${TOTAL}`:`${DAYS_ES[d.getDay()].slice(0,3)} ${d.getDate()}`;
+    return `<div class="streak-cell" style="background:${bg}"><div class="streak-tip">${tip}</div></div>`;
+  }).join('');
+}
+
+function renderBars() {
+  document.getElementById('bars-container').innerHTML = Array.from({length:4},(_,i)=>{
+    const w=-3+i; const wds=getWeekDays(weekOffset+w);
+    const rec=wds.map(d=>loadData(dateToStr(d))).filter(Boolean);
+    const avg=rec.length?rec.reduce((s,d)=>s+d.score,0)/rec.length:0;
+    const h=rec.length?Math.max(4,(avg/TOTAL)*60):0;
+    const color=avg===TOTAL?'var(--gold)':avg>=GOOD_THRESHOLD?'var(--green)':avg>=4?'var(--amber)':rec.length?'var(--red)':'var(--border)';
+    return `<div class="bar-item"><div class="bar" style="height:${h}px;background:${color};opacity:${rec.length?1:0.3}"></div><div class="bar-label">${w===0?'Esta':`S${i+1}`}</div></div>`;
+  }).join('');
+}
+
+function clickWeekDay(ds) {
+  const d=loadData(ds); if(!d) return;
+  const verdict=d.score>=GOOD_THRESHOLD?'Buen día':d.score>=4?'Regular':'Difícil';
+  showToast(`${ds}: ${d.score}/${TOTAL} — ${verdict}`);
+}
+
+function changeWeek(dir) {
+  weekOffset+=dir; renderWeek();
+  const t=document.getElementById('week-review-text');
+  t.textContent='Pulsa el botón para generar la revisión de esta semana.';
+  t.style.cssText='color:var(--text-dim);font-style:italic;';
+}
+
+// ── WEEK AI ───────────────────────────────────────────────────
+async function generateWeekReview() {
+  const days=getWeekDays(weekOffset);
+  const rec=days.map(d=>({ds:dateToStr(d),...loadData(dateToStr(d))})).filter(d=>d.score!==undefined);
+  if(rec.length<2){showToast('Necesitas al menos 2 días registrados');return;}
+  const text=document.getElementById('week-review-text');
+  text.innerHTML='<div class="loading"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div>';
+  text.style.cssText='color:var(--text-mid);font-style:normal;';
+
+  const summary=rec.map(d=>{
+    const names=OBJECTIVES.filter(o=>d.checked?.[o.id]).map(o=>o.name);
+    const notesL=Object.entries(d.notes||{}).map(([id,n])=>{const o=OBJECTIVES.find(x=>x.id===id);return o?`${o.name}:"${n}"`:''}).filter(Boolean).join('; ');
+    return `- ${DAYS_ES[new Date(d.ds+'T12:00:00').getDay()]}: ${d.score}/10 · ${names.join(', ')}${notesL?` · ${notesL}`:''}`;
+  }).join('\n');
+
+  const refls=rec.map(d=>{
+    if(!d.refl||(!d.refl.good&&!d.refl.bad)) return null;
+    return `${DAYS_ES[new Date(d.ds+'T12:00:00').getDay()]}: Bien="${d.refl.good||'—'}", Mal="${d.refl.bad||'—'}", Mejorar="${d.refl.improve||'—'}"`;
+  }).filter(Boolean).join('\n');
+
+  const prompt=`Eres un coach de disciplina personal. Pau lleva un seguimiento semanal de 10 objetivos diarios. El umbral de buen día es 8/10 puntos.
+
+DATOS DE LA SEMANA:
+${summary}
+
+REFLEXIONES DIARIAS:
+${refls||'(sin reflexiones)'}
+
+Es la revisión semanal. Escribe un análisis claro y directo (5-7 frases). Incluye: 1) patrones en los objetivos no cumplidos, 2) valoración general de la semana, 3) días de inflexión, 4) recomendación concreta para la próxima semana. Sé honesto. No uses emojis.`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    text.textContent=data.content?.map(b=>b.text||'').join('')||'Error al generar.';
+    text.style.cssText='color:var(--text-mid);font-style:normal;';
+  } catch(e){text.textContent='Error de conexión.';}
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────────
+function toggleNotification() {
+  if(!notifActive){
+    if(!('Notification' in window)){showToast('Tu navegador no soporta notificaciones');return;}
+    Notification.requestPermission().then(perm=>{
+      if(perm==='granted'){
+        notifActive=true; scheduleNotification(); updateNotifUI();
+        localStorage.setItem('notif_active','1');
+        localStorage.setItem('notif_time',document.getElementById('notif-time').value);
+        showToast('Recordatorio activado ✓');
+      } else { showToast('Permiso denegado. Actívalo en ajustes del navegador.'); }
+    });
+  } else {
+    notifActive=false; if(notifTimer) clearTimeout(notifTimer);
+    localStorage.setItem('notif_active','0'); updateNotifUI(); showToast('Recordatorio desactivado');
+  }
+}
+
+function scheduleNotification() {
+  if(notifTimer) clearTimeout(notifTimer);
+  const [h,m]=document.getElementById('notif-time').value.split(':').map(Number);
+  const now=new Date(), target=new Date();
+  target.setHours(h,m,0,0);
+  if(target<=now) target.setDate(target.getDate()+1);
+  notifTimer=setTimeout(()=>{
+    if(!loadData(todayStr())) new Notification('Mi Dashboard — Pau',{body:'¿Has registrado tu día? Tómate 2 minutos antes de dormir.',icon:'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><text y="28" font-size="28">⭐</text></svg>'});
+    if(notifActive) scheduleNotification();
+  }, target-now);
+}
+
+function updateNotifUI() {
+  const btn=document.getElementById('notif-toggle'), st=document.getElementById('notif-status-text');
+  if(notifActive){ btn.textContent='Activado'; btn.classList.add('on'); st.textContent=`Te avisaré cada día a las ${document.getElementById('notif-time').value} si no has registrado`; }
+  else { btn.textContent='Activar'; btn.classList.remove('on'); st.textContent='Activa para no olvidar registrar tu día'; }
+}
+
+function initNotifications() {
+  const active=localStorage.getItem('notif_active')==='1';
+  const time=localStorage.getItem('notif_time')||'22:00';
+  document.getElementById('notif-time').value=time;
+  if(active&&Notification.permission==='granted'){notifActive=true;scheduleNotification();updateNotifUI();}
+  document.getElementById('notif-time').addEventListener('change',()=>{
+    localStorage.setItem('notif_time',document.getElementById('notif-time').value);
+    if(notifActive){scheduleNotification();updateNotifUI();}
+  });
+}
+
+// ── TABS ──────────────────────────────────────────────────────
+function switchTab(tab, el) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById(`view-${tab}`).classList.add('active');
+  el.classList.add('active');
+  if(tab==='week') renderWeek();
+  if(tab==='logros') renderAchievements();
+}
+
+function showToast(msg) {
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'),2800);
+}
+
+// ── LOAD TODAY ────────────────────────────────────────────────
+function loadToday() {
+  const data=loadData(todayStr());
+  if(data){
+    checked=data.checked||{};
+    notes=data.notes||{};
+    document.getElementById('refl-good').value=data.refl?.good||'';
+    document.getElementById('refl-bad').value=data.refl?.bad||'';
+    document.getElementById('refl-improve').value=data.refl?.improve||'';
+  }
+  renderObjectives();
+  updateScore();
+}
+
+// ── INIT ──────────────────────────────────────────────────────
+updateDateHeader();
+loadToday();
+initNotifications();
+checkAchievements(false);
+</script>
+
+</body>
+</html>
